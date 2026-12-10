@@ -68,7 +68,7 @@ module.exports = async (req, res) => {
     const { name, email, message, website, elapsed } = req.body || {};
 
     // Gibberish-Bot-Erkennung — silent success wie Honeypot
-    if (isGibberish(message) || isGibberish(name) || BLOCKED_EMAILS.has(normalizeEmail(email))) {
+    if (isGibberish(message) || isGibberish(name) || BLOCKED_EMAILS.has(normalizeEmail(email)) || isAdSpam(name, [message, name, email].join(' '))) {
       res.status(200).json({ ok: true });
       return;
     }
@@ -147,3 +147,14 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: 'Serverfehler.' });
   }
 };
+
+// Werbe-Spam über Kontaktformulare (z. B. "Tan-Through-Bikinis", Dez. 2026):
+// Name ohne einen einzigen Buchstaben (z. B. "999999999") oder ein Link im Text.
+// Funktionsdeklaration am Dateiende ist gehoistet und überall nutzbar.
+function isAdSpam(name, text) {
+  const n = String(name || '').trim();
+  if (n && !/\p{L}/u.test(n)) return true;
+  const t = String(text || '').toLowerCase();
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(store|shop|online|site|xyz|top|click|link)\b/.test(t)) return true;
+  return ['tanthroughswim.store', 'keemail.me'].some(d => t.includes(d));
+}
